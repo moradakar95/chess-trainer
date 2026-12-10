@@ -1,4 +1,4 @@
-const CACHE = "chess-trainer-v2";
+const CACHE = "chess-trainer-v3";
 const ASSETS = [
   "./", "index.html", "style.css", "app.js", "manifest.webmanifest",
   "vendor/chess.js", "vendor/stockfish-19-lite-single.js", "vendor/stockfish-19-lite-single.wasm",

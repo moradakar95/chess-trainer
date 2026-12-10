@@ -37,7 +37,7 @@ h1 { font-size:20px; font-weight:700; color:#fff; }
   position:relative; overflow:visible;
 }
 .eval-fill {
-  position:absolute; bottom:0; left:0; right:0; height:50%;
+  position:absolute; bottom:0; left:0; right:0; height:var(--eval-white, 50%);
   background:#f8f8f8; border-radius:0 0 4px 4px;
   transition:height .5s ease;
 }
@@ -57,7 +57,7 @@ h1 { font-size:20px; font-weight:700; color:#fff; }
 .sq { position:relative; display:flex; align-items:center; justify-content:center; }
 .sq.light { background:#ebecd0; }
 .sq.dark  { background:#739552; }
-.sq img { width:88%; height:88%; pointer-events:none; }
+.sq img { width:var(--piece-size); height:var(--piece-size); pointer-events:none; }
 .sq.last-move::before { content:""; position:absolute; inset:0; background:rgba(255,255,0,.32); }
 .sq.selected::before { content:""; position:absolute; inset:0; background:rgba(20,85,30,.45); }
 .sq.hint::after {
@@ -70,7 +70,7 @@ h1 { font-size:20px; font-weight:700; color:#fff; }
 }
 .sq.check img { filter:drop-shadow(0 0 6px rgba(230,60,60,.9)); }
 .coord {
-  position:absolute; font-size:9px; font-weight:700; pointer-events:none;
+  position:absolute; z-index:1; font-size:9px; font-weight:700; pointer-events:none;
 }
 .coord.rank { top:2px; left:3px; }
 .coord.file { bottom:1px; right:3px; }
@@ -127,4 +127,28 @@ footer { font-size:10px; color:#6b6862; text-align:center; line-height:1.6; }
   position:absolute; left:0; top:0; z-index:6;
   pointer-events:none;
   transition:transform .21s cubic-bezier(.25,.8,.35,1);
+}
+
+/* Keep the vector pieces large and leave their original outlines intact. */
+:root { --piece-size:100%; }
+
+@media (max-width: 480px) {
+  body { padding-inline:0; }
+  #app { max-width:none; }
+  #app > :not(.board-area) { margin-inline:10px; }
+  .board-area { flex-direction:column; gap:5px; }
+  .eval-col {
+    height:5px;
+    width:auto;
+    margin-inline:10px;
+    overflow:hidden;
+  }
+  .eval-fill {
+    top:0; bottom:0; left:0; right:auto;
+    height:100%; width:var(--eval-white, 50%);
+    border-radius:0;
+    transition:width .5s ease;
+  }
+  .board-wrap { flex:none; }
+  #board { border-radius:0; }
 }

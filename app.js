@@ -188,7 +188,8 @@
       var img = document.createElement("img");
       img.src = pieceImg(s.piece);
       img.className = "anim-piece";
-      var sz = c1.size * 0.88;
+      var sizePercent = parseFloat(getComputedStyle(boardEl).getPropertyValue("--piece-size"));
+      var sz = c1.size * (sizePercent || 100) / 100;
       img.style.width = sz + "px";
       img.style.height = sz + "px";
       img.style.transform = "translate(" + (c1.x - sz / 2) + "px," + (c1.y - sz / 2) + "px)";
@@ -407,7 +408,7 @@
   }
   function updateEval(info, turnToMove) {
     var e = evalDisplay(info, turnToMove);
-    $("evalFill").style.height = e.share + "%";
+    $("evalFill").style.setProperty("--eval-white", e.share + "%");
   }
 
   // ---------- game flow ----------

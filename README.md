@@ -3,7 +3,7 @@
 Single-page Arabic (RTL) chess training app. All engine computation runs in the browser; no server, no login, no paid APIs.
 
 ## Features
-- Interactive board (tap piece, tap square), chess.com-style look with cburnett pieces.
+- Interactive board (tap piece, tap square), full-width on phones, with cburnett vector pieces.
 - Stockfish 19 (lite single-threaded WASM build) runs in a Web Worker in the browser.
 - Two modes (switch under the header): "ضد المحرك" (training vs the engine) and "العب الطرفين" (play both sides; the engine suggests the best move for whichever side is to move).
 - Training mode: engine computes the best move before each user move, shows it as a gold arrow plus a short Arabic idea sentence (check / material gain / threat / defense / development / center control, rule-based), then replies automatically.
@@ -11,7 +11,7 @@ Single-page Arabic (RTL) chess training app. All engine computation runs in the 
 - Smooth animated piece movement (CSS transform slide, including castling rook).
 - Eval bar + numeric eval, move history, captured pieces and material diff in player bars.
 - "وضع جديد" (new game) and "رجّع حركة" (undo) buttons.
-- Service worker (cache chess-trainer-v2) caches everything; works offline after first load. In training mode the user plays White.
+- Service worker (cache chess-trainer-v3) caches everything; works offline after first load. In training mode the user plays White.
 
 ## Deploy (Cloudflare Workers static assets, same as prayer app)
 The directory is fully static. Deploy with wrangler using a static-assets-only worker, e.g. wrangler.toml:
