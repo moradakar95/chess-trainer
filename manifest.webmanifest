@@ -1,0 +1,10 @@
+{
+  "name": "شطرنج تدريبي",
+  "short_name": "شطرنج",
+  "start_url": "./",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#312e2b",
+  "theme_color": "#312e2b"
+}

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#312e2b">
+<title>شطرنج تدريبي</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>شطرنج تدريبي</h1>
+    <span id="engineStatus" class="status-pill">المحرك بيحمّل…</span>
+  </header>
+
+  <div class="player-bar" id="topBar">
+    <div class="avatar engine-avatar">♞</div>
+    <div class="player-meta">
+      <div class="player-name">Stockfish 19</div>
+      <div class="captured" id="capturedByEngine"></div>
+    </div>
+    <div class="material" id="materialTop"></div>
+  </div>
+
+  <div class="board-area">
+    <div class="eval-col" title="تقييم الوضع">
+      <div class="eval-fill" id="evalFill"></div>
+      <div class="eval-num" id="evalNum">0.0</div>
+    </div>
+    <div class="board-wrap">
+      <div id="board" dir="ltr"></div>
+      <svg id="arrows" dir="ltr"></svg>
+    </div>
+  </div>
+
+  <div class="player-bar" id="bottomBar">
+    <div class="avatar user-avatar">أ</div>
+    <div class="player-meta">
+      <div class="player-name">أنت (أبيض)</div>
+      <div class="captured" id="capturedByUser"></div>
+    </div>
+    <div class="material" id="materialBottom"></div>
+  </div>
+
+  <div id="idea" class="idea hidden"></div>
+  <div id="toast" class="toast hidden"></div>
+
+  <div class="controls">
+    <button id="btnNew" class="btn btn-primary">وضع جديد</button>
+    <button id="btnUndo" class="btn btn-ghost">رجّع حركة</button>
+  </div>
+
+  <div class="moves-panel">
+    <div class="moves-title">الحركات</div>
+    <div id="moveList" class="move-list" dir="ltr"></div>
+  </div>
+
+  <footer>المحرك بيشتغل بالكامل على جهازك، من غير سيرفر · Stockfish (GPLv3) · قطع cburnett (CC BY-SA)</footer>
+</div>
+<script src="vendor/chess.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
