@@ -6,6 +6,7 @@
   var USER_COLOR = "w";
   var ANALYSIS_DEPTH = 16;   // best-move hint depth
   var REPLY_DEPTH = 12;      // engine reply depth
+  var ANIM_MS = 230;         // piece slide duration
   var PIECE_IMG = {
     p: "pieces/%cP.svg", n: "pieces/%cN.svg", b: "pieces/%cB.svg",
     r: "pieces/%cR.svg", q: "pieces/%cQ.svg", k: "pieces/%cK.svg"
@@ -24,13 +25,16 @@
   var lastMove = null;          // {from,to}
   var bestHint = null;          // {uci, from, to, sentence, cp}
   var phase = "boot";           // boot | analyze | user | reply | over
-  var pendingUserMoveCheck = null;
+  var mode = "train";           // train | self
+  var animating = false;
+  var gen = 0;                  // bumps on every state reset/move, guards stale engine callbacks
 
   // ---------- DOM ----------
   var $ = function (id) { return document.getElementById(id); };
   var boardEl = $("board"), arrowsEl = $("arrows");
   var ideaEl = $("idea"), toastEl = $("toast");
   var statusEl = $("engineStatus");
+  var boardWrap = document.querySelector(".board-wrap");
 
   // ---------- engine ----------
   function engineSend(s) { if (worker) worker.postMessage(s); }
@@ -168,6 +172,59 @@
         if (b[ri][f] && b[ri][f].type === "k" && b[ri][f].color === color)
           return String.fromCharCode(97 + f) + (8 - ri);
     return null;
+  }
+
+  // ---------- animated movement ----------
+  function squareCenter(sq) {
+    var br = boardEl.getBoundingClientRect();
+    var r = sqEls[sq].getBoundingClientRect();
+    return { x: r.left - br.left + r.width / 2, y: r.top - br.top + r.height / 2, size: r.width };
+  }
+  // sliders: [{from, to, piece:{type,color}}]
+  function slidePieces(sliders, done) {
+    var pending = sliders.length;
+    sliders.forEach(function (s) {
+      var c1 = squareCenter(s.from), c2 = squareCenter(s.to);
+      var img = document.createElement("img");
+      img.src = pieceImg(s.piece);
+      img.className = "anim-piece";
+      var sz = c1.size * 0.88;
+      img.style.width = sz + "px";
+      img.style.height = sz + "px";
+      img.style.transform = "translate(" + (c1.x - sz / 2) + "px," + (c1.y - sz / 2) + "px)";
+      boardWrap.appendChild(img);
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          img.style.transform = "translate(" + (c2.x - sz / 2) + "px," + (c2.y - sz / 2) + "px)";
+        });
+      });
+      setTimeout(function () {
+        img.remove();
+        if (--pending === 0) done();
+      }, ANIM_MS + 40);
+    });
+  }
+  // Renders the new position, then slides the moved piece(s) over it.
+  function renderAnimated(move, done) {
+    render();
+    var sliders = [{ from: move.from, to: move.to, piece: { type: move.piece, color: move.color } }];
+    // castling: slide the rook too
+    if (move.flags.indexOf("k") !== -1 || move.flags.indexOf("q") !== -1) {
+      var rank = move.color === "w" ? "1" : "8";
+      if (move.flags.indexOf("k") !== -1) sliders.push({ from: "h" + rank, to: "f" + rank, piece: { type: "r", color: move.color } });
+      else sliders.push({ from: "a" + rank, to: "d" + rank, piece: { type: "r", color: move.color } });
+    }
+    var hidden = [];
+    sliders.forEach(function (s) {
+      var img = sqEls[s.to].querySelector("img");
+      if (img) { img.style.visibility = "hidden"; hidden.push(img); }
+    });
+    animating = true;
+    slidePieces(sliders, function () {
+      hidden.forEach(function (img) { img.style.visibility = ""; });
+      animating = false;
+      if (done) done();
+    });
   }
 
   function renderCaptured() {
@@ -354,6 +411,7 @@
   }
 
   // ---------- game flow ----------
+  function sideName(c) { return c === "w" ? "الأبيض" : "الأسود"; }
   function setStatus(cls, txt) {
     statusEl.className = "status-pill " + cls;
     statusEl.textContent = txt;
@@ -371,14 +429,18 @@
 
   function startAnalysis() {
     if (game.game_over()) { onGameOver(); return; }
-    if (game.turn() !== USER_COLOR) { engineReply(); return; }
+    if (mode === "train" && game.turn() !== USER_COLOR) { engineReply(); return; }
     phase = "analyze";
+    var myGen = gen;
     setStatus("thinking", "بيحسب أحسن حركة…");
-    showIdea("المحرك بيحسب أحسن حركة ليك…");
+    showIdea(mode === "self"
+      ? "المحرك بيحسب أحسن حركة لـ" + sideName(game.turn()) + "…"
+      : "المحرك بيحسب أحسن حركة ليك…");
     clearArrow();
     analyze(game.fen(), ANALYSIS_DEPTH).then(function (res) {
-      if (phase === "over") return;
+      if (myGen !== gen || phase === "over") return;
       var uci = res.uci;
+      if (!uci || uci === "(none)") { onGameOver(); return; }
       var from = uci.slice(0, 2), to = uci.slice(2, 4);
       var pre = new Chess(game.fen());
       var mv = pre.move({ from: from, to: to, promotion: "q" });
@@ -388,25 +450,28 @@
       drawArrow(from, to, "#e8c766");
       updateEval(res.info, game.turn());
       phase = "user";
-      setStatus("ready", "دورك");
+      setStatus("ready", mode === "self" ? "دور " + sideName(game.turn()) : "دورك");
     });
   }
 
   function engineReply() {
     phase = "reply";
+    var myGen = gen;
     setStatus("thinking", "المحرك بيلعب…");
     hideIdea();
     clearArrow();
     analyze(game.fen(), REPLY_DEPTH).then(function (res) {
-      if (phase === "over") return;
+      if (myGen !== gen || phase === "over") return;
       if (!res.uci || res.uci === "(none)") { onGameOver(); return; }
       var from = res.uci.slice(0, 2), to = res.uci.slice(2, 4);
-      game.move({ from: from, to: to, promotion: "q" });
+      var played = game.move({ from: from, to: to, promotion: "q" });
       lastMove = { from: from, to: to };
-      render();
       updateEval(res.info, game.turn());
-      if (game.game_over()) { onGameOver(); return; }
-      startAnalysis();
+      renderAnimated(played, function () {
+        if (myGen !== gen) return;
+        if (game.game_over()) { onGameOver(); return; }
+        startAnalysis();
+      });
     });
   }
 
@@ -417,7 +482,8 @@
     var msg = "انتهت اللعبة";
     if (game.in_checkmate()) {
       var loser = game.turn();
-      msg = loser === USER_COLOR ? "كش مات، المحرك كسب. جرّب وضع جديد" : "كش مات، مبروك! كسبت";
+      if (mode === "self") msg = "كش مات، " + sideName(loser === "w" ? "b" : "w") + " كسب";
+      else msg = loser === USER_COLOR ? "كش مات، المحرك كسب. جرّب وضع جديد" : "كش مات، مبروك! كسبت";
     } else if (game.in_stalemate()) msg = "تعادل بالجمود";
     else if (game.in_threefold_repetition()) msg = "تعادل بتكرار الوضع";
     else if (game.insufficient_material()) msg = "تعادل، مادة غير كافية";
@@ -427,15 +493,16 @@
   }
 
   // ---------- input ----------
+  function turnColor() { return mode === "self" ? game.turn() : USER_COLOR; }
   function onSquareTap(ev) {
-    if (phase !== "user") return;
+    if (phase !== "user" || animating) return;
     var sq = ev.currentTarget.dataset.sq;
     if (selected && sq !== selected) {
       var mv = legalForSelected.find(function (m) { return m.to === sq; });
       if (mv) { tryUserMove(selected, sq); return; }
     }
     var p = game.get(sq);
-    if (p && p.color === USER_COLOR) {
+    if (p && p.color === turnColor()) {
       selected = sq;
       legalForSelected = game.moves({ square: sq, verbose: true });
     } else {
@@ -450,42 +517,65 @@
     var played = game.move({ from: from, to: to, promotion: "q" });
     if (!played) return;
     selected = null; legalForSelected = [];
-    var uci = from + to;
-    if (bestHint && uci === bestHint.uci) {
-      // correct move: engine replies
-      lastMove = { from: from, to: to };
-      render();
-      bestHint = null;
+    bestHint = null;
+    clearArrow();
+    gen++;
+    var myGen = gen;
+    lastMove = { from: from, to: to };
+    renderAnimated(played, function () {
+      if (myGen !== gen) return;
       if (game.game_over()) { onGameOver(); return; }
-      engineReply();
-    } else {
-      // not the best move: take it back and tell the user
-      game.undo();
-      render();
-      if (bestHint) drawArrow(bestHint.from, bestHint.to, "#e8c766");
-      showToast("في حركة أحسن من كده، رجّعتها لك. اتبع السهم الذهبي", 4000);
-    }
+      if (mode === "train") engineReply();
+      else startAnalysis();
+    });
   }
 
   // ---------- controls ----------
-  $("btnNew").addEventListener("click", function () {
+  function resetGame() {
+    gen++;
     game.reset();
     lastMove = null; bestHint = null; selected = null; legalForSelected = [];
+    phase = "boot";
     render();
     clearArrow(); hideIdea();
     startAnalysis();
+  }
+  function setMode(m) {
+    if (m === mode) return;
+    mode = m;
+    $("modeTrain").classList.toggle("active", m === "train");
+    $("modeSelf").classList.toggle("active", m === "self");
+    $("topName").textContent = m === "train" ? "Stockfish 19" : "الأسود";
+    $("bottomName").textContent = m === "train" ? "أنت (أبيض)" : "الأبيض";
+    showToast(m === "train" ? "وضع التدريب ضد المحرك" : "وضع اللعب بالطرفين، المحرك يقترح أحسن حركة لكل دور", 3000);
+    resetGame();
+  }
+  $("modeTrain").addEventListener("click", function () { setMode("train"); });
+  $("modeSelf").addEventListener("click", function () { setMode("self"); });
+
+  $("btnNew").addEventListener("click", function () {
+    resetGame();
   });
   $("btnUndo").addEventListener("click", function () {
-    if (phase !== "user" && phase !== "over") return;
-    // undo engine reply + user move
+    if (animating || (phase !== "user" && phase !== "over")) return;
     var h = game.history();
     if (h.length === 0) return;
-    game.undo();
-    if (game.history().length && game.turn() !== USER_COLOR) game.undo();
-    // if after undo it is engine turn (user just played correct and reply pending) fix:
-    if (game.turn() !== USER_COLOR) game.undo();
-    lastMove = null; bestHint = null; selected = null; legalForSelected = [];
+    gen++;
+    if (mode === "self") {
+      game.undo();
+    } else {
+      // undo engine reply + user move
+      game.undo();
+      if (game.history().length && game.turn() !== USER_COLOR) game.undo();
+      if (game.turn() !== USER_COLOR) game.undo();
+    }
+    var vhist = game.history({ verbose: true });
+    var lm = vhist[vhist.length - 1];
+    lastMove = lm ? { from: lm.from, to: lm.to } : null;
+    bestHint = null; selected = null; legalForSelected = [];
+    phase = "boot";
     render();
+    clearArrow();
     startAnalysis();
   });
 
@@ -497,6 +587,6 @@
     navigator.serviceWorker.register("sw.js").catch(function () {});
   }
   window.__state = function () {
-    return { phase: phase, fen: game.fen(), hint: bestHint, engineReady: engineReady };
+    return { phase: phase, mode: mode, fen: game.fen(), hint: bestHint, engineReady: engineReady, animating: animating };
   };
 })();

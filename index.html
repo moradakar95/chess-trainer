@@ -15,10 +15,15 @@
     <span id="engineStatus" class="status-pill">المحرك بيحمّل…</span>
   </header>
 
+  <div class="mode-switch">
+    <button id="modeTrain" class="mode-btn active">ضد المحرك</button>
+    <button id="modeSelf" class="mode-btn">العب الطرفين</button>
+  </div>
+
   <div class="player-bar" id="topBar">
     <div class="avatar engine-avatar">♞</div>
     <div class="player-meta">
-      <div class="player-name">Stockfish 19</div>
+      <div class="player-name" id="topName">Stockfish 19</div>
       <div class="captured" id="capturedByEngine"></div>
     </div>
     <div class="material" id="materialTop"></div>
@@ -38,7 +43,7 @@
   <div class="player-bar" id="bottomBar">
     <div class="avatar user-avatar">أ</div>
     <div class="player-meta">
-      <div class="player-name">أنت (أبيض)</div>
+      <div class="player-name" id="bottomName">أنت (أبيض)</div>
       <div class="captured" id="capturedByUser"></div>
     </div>
     <div class="material" id="materialBottom"></div>

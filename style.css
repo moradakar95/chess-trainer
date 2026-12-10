@@ -85,7 +85,7 @@ h1 { font-size:20px; font-weight:700; color:#fff; }
 .idea b { color:#e8c766; }
 .idea.hidden, .toast.hidden { display:none; }
 .toast {
-  background:#5a2020; border:1px solid #8a3535; color:#f3c1c1;
+  background:#262421; border:1px solid #739552; color:#cfe3bd;
   border-radius:8px; padding:8px 12px; font-size:13px;
 }
 
@@ -111,3 +111,20 @@ h1 { font-size:20px; font-weight:700; color:#fff; }
 .move-list .last { background:#4a4844; border-radius:3px; padding:0 3px; }
 
 footer { font-size:10px; color:#6b6862; text-align:center; line-height:1.6; }
+
+.mode-switch {
+  display:flex; gap:4px;
+  background:#262421; border-radius:10px; padding:4px;
+}
+.mode-btn {
+  flex:1; padding:8px 0; border:none; border-radius:7px;
+  background:transparent; color:#a5a19a;
+  font-family:inherit; font-size:14px; font-weight:700; cursor:pointer;
+  transition:background .15s ease, color .15s ease;
+}
+.mode-btn.active { background:#739552; color:#fff; }
+.anim-piece {
+  position:absolute; left:0; top:0; z-index:6;
+  pointer-events:none;
+  transition:transform .21s cubic-bezier(.25,.8,.35,1);
+}
